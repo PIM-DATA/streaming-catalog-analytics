@@ -47,6 +47,16 @@ main{flex:1;min-width:0;padding:20px 26px 44px}
 .legend{display:flex;gap:14px;color:var(--muted);font-size:13px;flex-wrap:wrap;font-weight:400}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:6px}
 body.insight .ovonly,body.noplat #plat{display:none}
+.finds{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.finds a{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.02);color:inherit;text-decoration:none}
+.finds a:hover,.finds a:focus-visible{border-color:var(--ring);background:var(--soft);outline:none}
+.finds .top{display:flex;align-items:center;gap:12px}
+.finds .top img{width:34px;height:34px;border-radius:9px}
+.finds .v{font-size:30px;font-weight:600;line-height:1}
+.finds .t{font-weight:600;margin-top:12px}
+.finds .d{color:var(--muted);font-size:13px;margin-top:6px;line-height:1.55}
+.finds .go{color:#ff5a62;font-size:12px;margin-top:12px}
+@media(max-width:1000px){.finds{grid-template-columns:1fr}}
 .sect{font-size:13px;color:var(--muted);margin:24px 2px 10px}
 .sect:first-child{margin-top:0}
 
@@ -231,6 +241,8 @@ td .dot{display:inline-block;width:8px;height:8px;border-radius:99px;margin-righ
     <div class="card"><h2><span class="ic sm" data-ic="film"></span>ประเภท</h2><div id="dtype"></div></div>
     <div class="card"><h2><span class="ic sm" data-ic="users-round"></span>กลุ่มผู้ชม</h2><div id="daud"></div></div>
   </div>
+
+  <div class="card c12"><h2><span class="ic sm" data-ic="sparkles"></span>3 ข้อค้นพบหลัก<span class="legend">จากทั้งคลัง ไม่เปลี่ยนตามตัวกรอง</span></h2><div class="finds" id="finds"></div></div>
 
   <div class="card c8"><h2><span class="ic sm" data-ic="calendar-plus"></span>เรื่องที่เพิ่มเข้าแต่ละปี</h2><div id="year"></div><div class="sub">นับเฉพาะเรื่องที่มีวันที่เข้า · Prime Video แทบไม่มีข้อมูลนี้</div></div>
   <div class="card c4"><h2><span class="ic sm" data-ic="shield-check"></span>เรต</h2><div id="rating"></div></div>
@@ -507,6 +519,8 @@ function route(keepScroll) {
   if (!keepScroll) window.scrollTo(0, 0);
 }
 
+$('finds').innerHTML = A.highlights.map(h => `<a href="${h.href}"><div class="top"><img src="${IC.logo[h.logo]}" alt="${esc(h.logo)}"><span class="v num">${h.v}</span></div>
+  <div class="t">${esc(h.t)}</div><div class="d">${esc(h.d)}</div><div class="go">${esc(h.go)} →</div></a>`).join('');
 $('plat').innerHTML = '<button data-v="">ทุกแพลตฟอร์ม</button>' + D.platforms.map((p, i) => `<button data-v="${i}">${deco(p)}</button>`).join('');
 $('plat').onclick = e => { const b = e.target.closest('button'); if (b) { S.plat = b.dataset.v === '' ? null : +b.dataset.v; limit = 10; render(); route(true); } };
 $('type').onclick = e => { const b = e.target.closest('button'); if (b) { S.type = b.dataset.v === '' ? null : +b.dataset.v; limit = 10; render(); } };

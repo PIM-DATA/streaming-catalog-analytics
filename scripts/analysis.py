@@ -196,7 +196,7 @@ def build():
                 "id": "strategy", "name": "กลยุทธ์เนื้อหา",
                 "kpis": [
                     {"v": arrow(type_y[0][1], type_y[-1][1]), "l": f"สัดส่วนซีรีส์ {YEARS[0]} → {YEARS[-1]}"},
-                    {"v": arrow(origin_y[0][2], origin_y[-1][2]), "l": f"เนื้อหาที่ไม่มีสหรัฐฯ ร่วมผลิต {YEARS[0]} → {YEARS[-1]}"},
+                    {"v": arrow(origin_y[0][2], origin_y[-1][2]), "l": f"ไม่มีสหรัฐฯ ร่วมผลิต {YEARS[0]} → {YEARS[-1]} · จากเรื่องที่ระบุประเทศ"},
                     {"v": arrow(aud_y[0][3], aud_y[-1][3]), "l": f"เนื้อหาผู้ใหญ่ {YEARS[0]} → {YEARS[-1]}"},
                     {"v": f"{n_countries[0]} <small>→</small> {n_countries[-1]}", "l": f"ประเทศผู้ผลิตต่อปี {YEARS[0]} → {YEARS[-1]}"},
                 ],
@@ -204,8 +204,8 @@ def build():
                     {"t": "สัดส่วนซีรีส์ในเรื่องที่เข้าแต่ละปี", "span": 6, "type": "line", "x": [str(y) for y in YEARS],
                      "vals": [p[1] for p in type_y], "color": TVC, "unit": "%", "sub": "ที่เหลือคือภาพยนตร์"},
                     {"t": "ผลิตที่ไหน ตามปีที่เข้า", "span": 6,
-                     **stackcol(origin_y, ["สหรัฐฯ ล้วน", "สหรัฐฯ ร่วมผลิต", "ไม่มีสหรัฐฯ"], R3),
-                     "sub": "นับเฉพาะเรื่องที่ระบุประเทศ"},
+                     **stackcol([v[::-1] for v in origin_y], ["ไม่มีสหรัฐฯ", "สหรัฐฯ ร่วมผลิต", "สหรัฐฯ ล้วน"], R3),
+                     "sub": "นับเฉพาะเรื่องที่ระบุประเทศ · แถบล่างสุด “ไม่มีสหรัฐฯ” คือตัวเลขเดียวกับการ์ดสรุปด้านบน"},
                     {"t": "ส่วนแบ่งของแต่ละประเทศในเรื่องที่เข้าใหม่", "span": 8, "type": "spark", "tiles": tiles,
                      "x": [str(YEARS[0]), str(YEARS[-1])]},
                     {"t": "กลุ่มผู้ชม ตามปีที่เข้า", "span": 4,
@@ -503,7 +503,7 @@ def build():
         scopes[p] = topics(by_p[p], *(f[f["show_id"].isin(ids)] for f in (tc, th, ta, td)))
 
     geo = [p for p in PLATFORMS if by_p[p]["show_id"].isin(with_country).mean() >= 0.5]
-    geo_note = "เฉพาะแพลตฟอร์มที่ระบุประเทศเกินครึ่ง · Prime Video แทบไม่มีข้อมูลประเทศ"
+    geo_note = "คิดจากเรื่องที่ระบุประเทศ · เฉพาะแพลตฟอร์มที่ระบุประเทศเกินครึ่ง (Prime Video แทบไม่มี)"
     date_note = "Prime Video ไม่มีวันที่เข้า จึงไม่อยู่ในกราฟนี้"
     csets = TC.groupby("show_id")["country"].apply(set)
     known = {p: csets[csets.index.isin(by_p[p]["show_id"])] for p in PLATFORMS}
@@ -571,13 +571,33 @@ def build():
         ],
         "words": word_cards,
     }
-    return {"pages": pages, "topics": [{"id": p["id"], "name": p["name"]} for p in scopes["all"]],
+    # ── Three headline findings for the overview, each linked to its source chart ──
+    tv_share = {p: pct(by_p[p]["tv"].sum(), len(by_p[p])) for p in PLATFORMS}
+    kids = {p: pct(cross_p.get((p, "Kids & Family"), 0), len(by_p[p])) for p in PLATFORMS}
+    adult = {p: pct((by_p[p]["audi"] == 3).sum(), by_p[p]["audi"].notna().sum()) for p in PLATFORMS}
+    non_us = {p: pct((~known[p].map(lambda s: "United States" in s)).sum(), len(known[p])) for p in geo}
+    hi = lambda d: (max(d, key=d.get), min(d, key=d.get))
+    a, b = hi(tv_share); c, _ = hi(kids); e, f = hi(non_us)
+    highlights = [
+        {"logo": a, "v": f"{tv_share[a]:.0f}%", "t": f"{a} คือแพลตฟอร์มสายซีรีส์",
+         "d": f"ซีรีส์คิดเป็น {tv_share[a]:.0f}% ของคลัง {a} สูงสุดในสี่เจ้า ส่วน {b} มีเพียง {tv_share[b]:.0f}%",
+         "href": "#compare", "go": "ดูขนาดคลังแยกภาพยนตร์/ซีรีส์"},
+        {"logo": c, "v": f"{kids[c]:.0f}%", "t": f"{c} คือคลังของครอบครัว",
+         "d": f"{kids[c]:.0f}% ของคลัง {c} เป็นแนว Kids & Family และมีเนื้อหาผู้ใหญ่ {adult[c]:.0f}% เทียบกับ {adult[hi(adult)[0]]:.0f}% ของ {hi(adult)[0]}",
+         "href": "#compare", "go": "ดูแนวและกลุ่มผู้ชมของแต่ละแพลตฟอร์ม"},
+        {"logo": e, "v": f"{non_us[e]:.0f}%", "t": f"กว่า {int(non_us[e] // 10)} ใน 10 เรื่องบน {e} ไม่มีสหรัฐฯ ร่วมผลิต",
+         "d": f"เฉพาะเรื่องที่ระบุประเทศ · {e} {non_us[e]:.0f}% สูงสุดในกลุ่มที่เทียบได้ ส่วน {f} มีเพียง {non_us[f]:.0f}%",
+         "href": "#strategy", "go": "ดูสัดส่วนที่ไม่มีสหรัฐฯ ร่วมผลิต"},
+    ]
+    return {"highlights": highlights, "pages": pages, "topics": [{"id": p["id"], "name": p["name"]} for p in scopes["all"]],
             "scopes": scopes, "compare": compare}
 
 
 if __name__ == "__main__":
     out = build()
     show = lambda cards: [print("  -", c["t"], "::", str(c.get("rows") or c.get("items") or c.get("tiles") or c.get("vals") or "")[:200]) for c in cards]
+    for h in out["highlights"]:
+        print(h["v"], h["t"], "|", h["d"])
     for pid, cards in out["compare"].items():
         print("\n== compare:", pid)
         show(cards)
