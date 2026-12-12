@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streaming Catalogue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Sans:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060606; --side:#0a0a0a; --line:#222; --line2:#2e2e2e; --hover:#1c1c1c;
+  --text:#f4f4f4; --muted:#909090; --faint:#5c5c5c;
+  --movie:#e50914; --tv:#c28f2a; --dim:#3a3a3a;
+  --soft:rgba(229,9,20,.13); --ring:rgba(229,9,20,.4);
+  --gap:16px; --r:22px;
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg)}
+body{color:var(--text);font:14px/1.45 "IBM Plex Sans Thai",system-ui,sans-serif;display:flex;min-height:100vh}
+.num{font-family:"IBM Plex Sans","IBM Plex Sans Thai",sans-serif;font-variant-numeric:tabular-nums}
+.v.num{font-variant-numeric:normal}
+button,input{font:inherit;color:inherit}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* sidebar */
+aside{width:232px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.22em;font-size:14px;padding:4px 10px 24px}
+.brand svg{color:var(--movie);width:20px;height:20px}
+nav{display:flex;flex-direction:column;gap:4px}
+nav a{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;color:var(--muted);text-decoration:none;font-size:15px;border:1px solid transparent}
+nav .navh{color:var(--faint);font-size:12px;padding:14px 14px 4px}
+nav a:hover{color:var(--text);background:var(--hover)}
+nav a.on{color:#ff5a62;background:linear-gradient(100deg,rgba(229,9,20,.22),rgba(229,9,20,.06));border-color:rgba(229,9,20,.25)}
+.sidecard{margin-top:auto;border:1px solid var(--line);border-radius:18px;padding:16px;background:linear-gradient(160deg,#161616,#0d0d0d)}
+.sidecard .t{color:var(--muted);font-size:13px}
+.sidecard .v{font-size:20px;font-weight:600;margin-top:8px;display:flex;align-items:center;gap:12px;line-height:1.25}
+.sidecard .v small{font-size:12px;color:var(--muted);font-weight:400}
+
+main{flex:1;min-width:0;padding:20px 26px 44px}
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px;min-height:42px}
+.top h1{font-size:22px;font-weight:600;margin-right:auto}
+.seg{display:flex;border:1px solid var(--line2);border-radius:99px;overflow:hidden;background:#101010;padding:3px;gap:2px}
+.seg button{background:none;border:0;padding:6px 16px;cursor:pointer;color:var(--muted);border-radius:99px}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--text);color:#000;font-weight:500}
+.legend{display:flex;gap:14px;color:var(--muted);font-size:13px;flex-wrap:wrap;font-weight:400}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:6px}
+body.insight .ovonly,body.noplat #plat{display:none}
+.sect{font-size:13px;color:var(--muted);margin:24px 2px 10px}
+.sect:first-child{margin-top:0}
+
+#chips{display:flex;gap:8px;flex-wrap:wrap;min-height:32px;margin-bottom:12px;align-items:center}
+.chip{background:var(--soft);border:1px solid var(--ring);border-radius:99px;padding:3px 6px 3px 13px;font-size:13px;display:flex;align-items:center;gap:6px}
+.chip button,#reset{background:none;border:0;cursor:pointer;color:var(--muted);padding:2px 7px;border-radius:99px}
+.chip button:hover,#reset:hover{color:var(--text);background:var(--hover)}
+#chips .hint{color:var(--faint);font-size:13px}
+
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:var(--gap)}
+.card{background:linear-gradient(165deg,#171717 0%,#0d0d0d 70%);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;min-width:0;position:relative}
+.card h2{font-size:16px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.card h2 .seg,.card h2 .legend{margin-left:auto;font-size:12px}
+.card h2 .seg button{padding:3px 12px}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c6{grid-column:span 6}.c8{grid-column:span 8}.c12{grid-column:span 12}
+.ic{width:40px;height:40px;border-radius:99px;background:var(--soft);border:1px solid var(--ring);color:#ff5a62;display:grid;place-items:center;flex:none}
+
+/* hero */
+.hero{overflow:hidden;background:radial-gradient(120% 130% at 100% 0%,rgba(229,9,20,.34) 0%,rgba(229,9,20,.07) 38%,transparent 62%),linear-gradient(165deg,#171717,#0b0b0b);display:flex;flex-direction:column}
+.hero .hi{color:var(--muted);font-size:15px}
+.hero .big{font-size:38px;font-weight:600;line-height:1.15;margin:8px 0 6px;letter-spacing:-.01em}
+.hero .say{color:var(--muted);max-width:34ch;margin-bottom:22px}
+.trio{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);background:rgba(20,20,20,.72);border:1px solid var(--line2);border-radius:18px;backdrop-filter:blur(8px)}
+.trio>div{padding:16px 18px}
+.trio>div+div{border-left:1px solid var(--line2)}
+.trio .l{color:var(--muted);font-size:13px;margin:10px 0 2px}
+.trio .v{font-size:30px;font-weight:600;line-height:1.1}
+.trio .v small,.kpi .v small{font-size:14px;color:var(--muted);font-weight:500;margin-left:5px}
+
+/* tall segmented bar: one whole split into a few parts */
+.seg2{display:flex;gap:2px;height:28px}
+.seg2 b{border-radius:4px;display:flex;align-items:center;padding-left:9px;font-size:13px;font-weight:600;min-width:0;overflow:hidden}
+.dl{display:flex;gap:22px;margin-top:12px;flex-wrap:wrap}
+.dl .n{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:7px}
+.dl .n i{width:9px;height:9px;border-radius:99px}
+.dl .n b{color:var(--text);font-weight:500}
+.stackcards{display:grid;gap:var(--gap);grid-template-rows:auto 1fr;min-width:0}
+#tip{position:fixed;pointer-events:none;background:#000;border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font-size:12px;z-index:9;white-space:nowrap;display:none}
+/* line */
+.ln{position:relative;height:230px;margin:22px 14px 0;border-bottom:1px solid var(--line2)}
+.ln svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ln .pt{position:absolute;width:10px;height:10px;border-radius:99px;margin:-5px 0 0 -5px;box-shadow:0 0 0 2px #121212}
+.ln .lb{position:absolute;transform:translate(-50%,-26px);font-size:12px;font-weight:500;white-space:nowrap}
+.lnx{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:7px 2px 0}
+
+/* kpi tiles on insight pages */
+.kpi{display:flex;gap:14px;align-items:flex-start}
+.kpi .v{font-size:30px;font-weight:600;line-height:1.15;white-space:nowrap}
+.kpi .v small{margin:0 3px}
+.kpi .l{color:var(--muted);font-size:13px;margin-top:4px}
+
+/* horizontal bars */
+.hb{display:grid;grid-template-columns:minmax(0,38%) 1fr 54px;gap:7px 12px;align-items:center}
+.hb.wide{grid-template-columns:minmax(0,60%) 1fr 44px}
+.hb .row{display:contents;cursor:pointer}
+.hb .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.hb .track{display:flex;gap:2px;height:12px}
+.hb.pct .track{background:#1f1f1f;border-radius:0 4px 4px 0}
+.hb .track b{display:block;height:100%}
+.hb .track b:last-child{border-radius:0 4px 4px 0}
+.hb .track b.m{background:var(--movie)}
+.hb .track b.t{background:var(--tv)}
+.hb .val{text-align:right;font-size:13px;white-space:nowrap}
+.hb .row:hover .lab{color:#fff;text-decoration:underline}
+.hb.sel .row:not(.on)>*{opacity:.28}
+.hb.static .row{cursor:default}.hb.static .row:hover .lab{text-decoration:none}
+/* 100% stacked rows */
+.hs{display:grid;grid-template-columns:minmax(0,30%) 1fr;gap:7px 12px;align-items:center}
+.hs .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.hs .track{display:flex;gap:2px;height:20px;border-radius:4px;overflow:hidden}
+.hs .track b{font-size:11px;font-weight:500;display:grid;place-items:center;min-width:0;overflow:hidden}
+
+/* pill columns */
+.cols{display:flex;align-items:flex-end;gap:8px;height:300px}
+.cols .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.cols.click .col{cursor:pointer}
+.cols .stack{width:100%;max-width:24px;display:flex;flex-direction:column;gap:2px;border-radius:4px 4px 0 0;overflow:hidden}
+.cols .stack b{display:block}
+.cols .stack b.m{background:var(--movie)}
+.cols .stack b.d{background:var(--dim)}
+.cols .stack b.t{background:var(--tv)}
+.cols .n{font-size:12px;margin-bottom:5px;white-space:nowrap}
+.cols .x{font-size:12px;color:var(--muted);margin-top:7px;white-space:nowrap}
+.cols.sel .col:not(.on){opacity:.28}
+.cols.click .col:hover .x{color:#fff}
+.cols.short{height:180px;gap:5px}.cols.short .x{font-size:11px}
+#rating.hb{row-gap:15px}
+.cols.dense{gap:4px}.cols.dense .n{font-size:10px}.cols.dense .x{font-size:11px}
+/* 100% stacked columns */
+.sc{display:flex;gap:10px}
+.sc .c{flex:1;min-width:0;text-align:center}
+.sc .st{height:250px;display:flex;flex-direction:column;gap:2px;border-radius:4px 4px 0 0;overflow:hidden}
+.sc .st b{display:grid;place-items:center;font-size:12px;font-weight:500;min-height:0;overflow:hidden}
+.sc .x{font-size:12px;color:var(--muted);margin-top:7px}
+
+/* heatmap */
+.heat{display:grid;gap:4px;align-items:stretch}
+.heat .h{font-size:12px;color:var(--muted);text-align:center;align-self:end;padding-bottom:4px;line-height:1.2}
+.heat .r{font-size:13px;align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.heat .cell{border-radius:8px;padding:9px 0;text-align:center;font-size:13px}
+
+/* sparkline tiles */
+.sp{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.sp .tile{border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:#0f0f0f}
+.sp .nm{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp .v{font-size:22px;font-weight:600}
+.sp .v small{font-size:12px;color:var(--muted);font-weight:400;margin-left:6px}
+.sp svg{display:block;width:100%;height:44px;margin-top:6px;overflow:visible}
+
+.ic.sm{width:30px;height:30px}.ic.sm svg{width:15px;height:15px}
+.lab svg.i,.heat .r svg.i,.sp .nm svg.i{width:15px;height:15px;vertical-align:-3px;margin-right:7px;color:#ff5a62}
+.heat .h svg.i{display:block;margin:0 auto 5px;color:#ff5a62}
+.fl{margin-right:7px;font-size:15px;line-height:1}
+.lg{width:18px;height:18px;border-radius:5px;vertical-align:-4px;margin-right:7px;object-fit:contain}
+.seg .lg{width:16px;height:16px;vertical-align:-3px;margin-right:6px}
+.kpi .lgbig{width:40px;height:40px;border-radius:11px;flex:none;object-fit:contain}
+.wall{position:absolute;right:-30px;top:-70px;width:56%;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;transform:perspective(800px) rotateY(-24deg) rotateX(10deg) rotateZ(4deg);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 38%);mask-image:linear-gradient(90deg,transparent 0,#000 38%);pointer-events:none}
+.wall i{aspect-ratio:2/3;border-radius:10px;background:linear-gradient(160deg,#333,#171717);border:1px solid #414141;display:grid;place-items:center;color:#8a8a8a}
+.wall i.r{background:linear-gradient(160deg,#e50914,#5c060b);border-color:#ff4a53;color:#fff}
+.wall svg.i{width:24px;height:24px}
+.hero>*:not(.wall){position:relative;z-index:1}
+.empty{color:var(--faint);padding:40px 0;text-align:center}
+.sub{font-size:12px;color:var(--faint);margin-top:12px}
+
+/* table */
+#q{background:#0c0c0c;border:1px solid var(--line2);border-radius:99px;padding:7px 16px;margin-left:auto;width:260px;font-size:13px;font-weight:400}
+#q:focus{outline:1px solid var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:400;padding:6px 10px 8px 0;border-bottom:1px solid var(--line)}
+td{padding:9px 10px 9px 0;border-bottom:1px solid #191919;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
+td.t{font-weight:500;color:#fff}
+td .dot{display:inline-block;width:8px;height:8px;border-radius:99px;margin-right:9px}
+#more{margin-top:14px;background:none;border:1px solid var(--line2);border-radius:99px;padding:6px 18px;cursor:pointer;color:var(--muted)}
+#more:hover{color:var(--text);background:var(--hover)}
+
+@media(max-width:1250px){.c3{grid-column:span 6}.c4,.c8,.c6{grid-column:span 12}}
+@media(max-width:900px){
+  body{flex-direction:column}
+  aside{width:auto;height:auto;position:static;border-right:0;border-bottom:1px solid var(--line);padding:14px}
+  .brand{padding-bottom:12px}.sidecard{display:none}
+  nav{flex-direction:row;overflow-x:auto}nav a{white-space:nowrap;padding:8px 12px}
+  main{padding:14px}.c3{grid-column:span 12}.sp{grid-template-columns:repeat(2,1fr)}
+  .hero .big{font-size:28px}.dl.four{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand"><span data-ic="clapperboard"></span>CATALOGUE</div>
+  <nav id="nav"></nav>
+  <div class="sidecard">
+    <div class="t">ข้อมูลถึง</div>
+    <div class="v"><span class="ic" data-ic="calendar-days"></span><span>ปลายปี 2021<br><small>แหล่งข้อมูล Kaggle</small></span></div>
+  </div>
+</aside>
+
+<main>
+<div class="top">
+  <h1 id="ptitle"></h1>
+  <div class="legend ovonly"><span><i style="background:var(--movie)"></i>ภาพยนตร์</span><span><i style="background:var(--tv)"></i>ซีรีส์</span></div>
+  <div class="seg" id="plat"></div>
+  <div class="seg ovonly" id="type">
+    <button data-v="">ทั้งหมด</button><button data-v="0">ภาพยนตร์</button><button data-v="1">ซีรีส์</button>
+  </div>
+</div>
+
+<section id="p-overview">
+<div id="chips"></div>
+<div class="grid">
+  <div class="card hero c6">
+    <div class="wall" id="wall"></div>
+    <div class="hi" id="hi"></div>
+    <div class="big">ภาพรวมคลังเนื้อหา</div>
+    <div class="say" id="say"></div>
+    <div class="trio">
+      <div><span class="ic" data-ic="library"></span><div class="l">เรื่องทั้งหมด</div><div class="v num" id="k1"></div></div>
+      <div><span class="ic" data-ic="globe"></span><div class="l">ประเทศผู้ผลิต</div><div class="v num" id="k4"></div></div>
+      <div><span class="ic" data-ic="timer"></span><div class="l">ความยาวหนัง (มัธยฐาน)</div><div class="v num" id="k5"></div></div>
+    </div>
+  </div>
+  <div class="c6 stackcards">
+    <div class="card"><h2><span class="ic sm" data-ic="film"></span>ประเภท</h2><div id="dtype"></div></div>
+    <div class="card"><h2><span class="ic sm" data-ic="users-round"></span>กลุ่มผู้ชม</h2><div id="daud"></div></div>
+  </div>
+
+  <div class="card c8"><h2><span class="ic sm" data-ic="calendar-plus"></span>เรื่องที่เพิ่มเข้าแต่ละปี</h2><div id="year"></div><div class="sub">นับเฉพาะเรื่องที่มีวันที่เข้า · Prime Video แทบไม่มีข้อมูลนี้</div></div>
+  <div class="card c4"><h2><span class="ic sm" data-ic="shield-check"></span>เรต</h2><div id="rating"></div></div>
+
+  <div class="card c4"><h2><span class="ic sm" data-ic="globe"></span>ประเทศ</h2><div id="country"></div></div>
+  <div class="card c4"><h2><span class="ic sm" data-ic="drama"></span>แนว</h2><div id="genre"></div></div>
+  <div class="card c4"><h2><span class="ic sm" data-ic="clapperboard"></span>บุคคล
+    <div class="seg" id="ppl"><button data-v="directors" class="on">ผู้กำกับ</button><button data-v="actors">นักแสดง</button></div></h2>
+    <div id="people"></div></div>
+
+  <div class="card c4"><h2><span class="ic sm" data-ic="timer"></span>ความยาวภาพยนตร์ (นาที)</h2><div id="dur"></div></div>
+  <div class="card c4"><h2><span class="ic sm" data-ic="tv"></span>จำนวนซีซัน</h2><div id="sea"></div></div>
+  <div class="card c4"><h2><span class="ic sm" data-ic="hourglass"></span>อายุเนื้อหาตอนเข้า (ปี)</h2><div id="lag"></div></div>
+
+  <div class="card c12"><h2><span class="ic sm" data-ic="search"></span><span id="tcount"></span><input id="q" type="search" placeholder="ค้นหาชื่อเรื่อง"></h2>
+    <table><thead><tr><th>ชื่อเรื่อง</th><th>แพลตฟอร์ม</th><th>ปีที่เข้า</th><th>ปีที่ฉาย</th><th>เรต</th><th>ความยาว</th><th>ประเทศ</th><th>แนว</th></tr></thead><tbody id="tb"></tbody></table>
+    <button id="more">แสดงเพิ่ม</button>
+  </div>
+</div>
+</section>
+<section id="p-insight" hidden></section>
+</main>
+<div id="tip"></div>
+
+<script>
+const D = /*__DATA__*/null;
+const A = /*__ANALYSIS__*/null;
+// row: 0 type, 1 title, 2 yearAdded, 3 releaseYear, 4 rating, 5 audience, 6 minutes, 7 seasons, 8 countries, 9 genres, 10 directors, 11 actors
+const R = D.rows;
+const AUD_TH = ['เด็ก', 'ครอบครัว', 'วัยรุ่น', 'ผู้ใหญ่', 'ไม่ระบุเรต'];
+const S = {plat: null, type: null, year: null, aud: null, rating: null, country: null, genre: null, person: null};
+let peopleKind = 'directors', q = '', limit = 10;
+
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('en-US');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const pctOf = (a, b) => b ? Math.round(a / b * 100) : 0;
+const IC = /*__ICONS__*/null;
+const icon = n => `<svg class="i" viewBox="0 0 24 24">${IC.svg[n] || ''}</svg>`;
+// label -> html with a flag (country) or icon (genre) in front; handles "A + B" and "A · B"
+const logo = p => `<img class="lg" src="${IC.logo[p]}" alt="">`;
+function deco(label) {
+  if (IC.logo[label]) return logo(label) + esc(label);
+  if (IC.flag[label]) return `<span class="fl">${IC.flag[label]}</span>${esc(label)}`;
+  if (IC.genre[label]) return icon(IC.genre[label]) + esc(label);
+  for (const sep of [' + ', ' · ']) if (label.includes(sep)) return label.split(sep).map(deco).join(sep);
+  return esc(label);
+}
+
+/* ── overview: cross-filtered ─────────────────────────────────────────── */
+// Every chart ignores its own filter so the other options stay visible.
+function rows(skip) {
+  return R.filter(r =>
+    (S.plat === null || r[12] === S.plat) &&
+    (S.type === null || r[0] === S.type) &&
+    (skip === 'year' || S.year === null || r[2] === S.year) &&
+    (skip === 'aud' || S.aud === null || r[5] === S.aud) &&
+    (skip === 'rating' || S.rating === null || r[4] === S.rating) &&
+    (skip === 'country' || S.country === null || r[8].includes(S.country)) &&
+    (skip === 'genre' || S.genre === null || r[9].includes(S.genre)) &&
+    (skip === 'person' || S.person === null || r[S.person.col].includes(S.person.i)));
+}
+
+// count movies / shows per key; keyFn returns a key, an array of keys, or null
+function tally(rs, keyFn) {
+  const m = new Map();
+  for (const r of rs) {
+    const k = keyFn(r);
+    if (k == null) continue;
+    for (const key of Array.isArray(k) ? k : [k]) {
+      let e = m.get(key);
+      if (!e) m.set(key, e = [0, 0]);
+      e[r[0]]++;
+    }
+  }
+  return m;
+}
+const topN = (m, n) => [...m].map(([k, v]) => ({k, a: v[0], b: v[1], n: v[0] + v[1]})).sort((x, y) => y.n - x.n).slice(0, n);
+
+function hbar(el, items, label, dim, selected) {
+  if (!items.length) { el.className = ''; el.innerHTML = '<div class="empty">ไม่มีข้อมูล</div>'; return; }
+  const max = Math.max(...items.map(d => d.n));
+  el.className = 'hb' + (selected != null ? ' sel' : '');
+  el.innerHTML = items.map(d => `<div class="row${d.k === selected ? ' on' : ''}" data-k="${d.k}" data-tip="${esc(label(d.k))}: ภาพยนตร์ ${fmt(d.a)} · ซีรีส์ ${fmt(d.b)}">
+    <div class="lab" title="${esc(label(d.k))}">${deco(label(d.k))}</div>
+    <div class="track">${d.a ? `<b class="m" style="width:${d.a / max * 100}%"></b>` : ''}${d.b ? `<b class="t" style="width:${d.b / max * 100}%"></b>` : ''}</div>
+    <div class="val num">${fmt(d.n)}</div></div>`).join('');
+  el.onclick = e => { const r = e.target.closest('.row'); if (r) dim(+r.dataset.k); };
+}
+
+function cols(el, items, opt = {}) {
+  if (!items.some(d => d.a + d.b)) { el.innerHTML = '<div class="empty">ไม่มีข้อมูล</div>'; el.className = ''; return; }
+  const max = Math.max(...items.map(d => d.a + d.b));
+  const H = opt.short ? 125 : 245;
+  el.className = 'cols' + (opt.short ? ' short' : '') + (opt.click ? ' click' : '') + (opt.selected != null ? ' sel' : '');
+  el.innerHTML = items.map(d => `<div class="col${d.k === opt.selected ? ' on' : ''}" data-k="${d.k}" data-tip="${esc(d.x)}: ภาพยนตร์ ${fmt(d.a)} · ซีรีส์ ${fmt(d.b)}">
+    <div class="n num">${d.a + d.b ? fmt(d.a + d.b) : ''}</div>
+    <div class="stack">${d.b ? `<b class="t" style="height:${Math.max(2, d.b / max * H)}px"></b>` : ''}${d.a ? `<b class="m" style="height:${Math.max(2, d.a / max * H)}px"></b>` : ''}</div>
+    <div class="x num">${esc(d.x)}</div></div>`).join('');
+  el.onclick = opt.click ? e => { const c = e.target.closest('.col'); if (c) opt.click(+c.dataset.k); } : null;
+}
+
+// one whole split into parts: [{v, color, ink, name}]
+function segbar(el, segs) {
+  const total = segs.reduce((s, d) => s + d.v, 0);
+  if (!total) { el.innerHTML = '<div class="empty">ไม่มีข้อมูล</div>'; return; }
+  el.innerHTML = `<div class="seg2">${segs.map(d => d.v ? `<b class="num" data-tip="${esc(d.name)} ${fmt(d.v)} เรื่อง · ${pctOf(d.v, total)}%" style="flex:${d.v} 0 0;background:${d.color};color:${d.ink}">${d.v / total >= .08 ? pctOf(d.v, total) + '%' : ''}</b>` : '').join('')}</div>
+    <div class="dl">${segs.map(d => `<span class="n"><i style="background:${d.color}"></i>${esc(d.name)} <b class="num">${fmt(d.v)}</b></span>`).join('')}</div>`;
+}
+
+function bucket(rs, valFn, edges, labels) {
+  const out = labels.map((x, i) => ({k: i, x, a: 0, b: 0}));
+  for (const r of rs) {
+    const v = valFn(r);
+    if (v == null) continue;
+    let i = edges.findIndex(e => v <= e);
+    if (i < 0) i = labels.length - 1;
+    out[i][r[0] ? 'b' : 'a']++;
+  }
+  return out;
+}
+
+const toggle = (key, v) => { S[key] = S[key] === v ? null : v; limit = 10; render(); };
+
+function render() {
+  const all = rows();
+  const movies = all.filter(r => r[0] === 0), shows = all.length - movies.length;
+  $('k1').textContent = fmt(all.length);
+  $('k4').textContent = new Set(all.flatMap(r => r[8])).size;
+  const mins = movies.map(r => r[6]).filter(v => v != null).sort((a, b) => a - b);
+  $('k5').innerHTML = mins.length ? mins[mins.length >> 1] + '<small>นาที</small>' : '–';
+  let y0 = Infinity, y1 = -Infinity;
+  for (const r of all) { if (r[3] < y0) y0 = r[3]; if (r[3] > y1) y1 = r[3]; }
+  $('say').textContent = all.length ? `ฉายครั้งแรกระหว่างปี ${y0}–${y1}` : 'ไม่มีเรื่องที่ตรงกับตัวกรอง';
+
+  segbar($('dtype'), [{v: movies.length, color: 'var(--movie)', ink: '#fff', name: 'ภาพยนตร์'}, {v: shows, color: 'var(--tv)', ink: '#000', name: 'ซีรีส์'}]);
+  const am = tally(rows('aud'), r => r[5]);
+  hbar($('daud'), [0, 1, 2, 3].map(k => { const v = am.get(k) || [0, 0]; return {k, a: v[0], b: v[1], n: v[0] + v[1]}; }), k => AUD_TH[k], k => toggle('aud', k), S.aud);
+
+  const ym = tally(rows('year'), r => r[2]);
+  const years = [];
+  for (let y = 2011; y <= 2021; y++) { const v = ym.get(y) || [0, 0]; years.push({k: y, x: String(y), a: v[0], b: v[1]}); }
+  cols($('year'), years, {click: y => toggle('year', y), selected: S.year});
+
+  hbar($('rating'), topN(tally(rows('rating'), r => r[4]), 10), k => D.ratings[k], k => toggle('rating', k), S.rating);
+  hbar($('country'), topN(tally(rows('country'), r => r[8]), 10), k => D.countries[k], k => toggle('country', k), S.country);
+  hbar($('genre'), topN(tally(rows('genre'), r => r[9]), 10), k => D.genres[k], k => toggle('genre', k), S.genre);
+
+  const col = peopleKind === 'directors' ? 10 : 11;
+  hbar($('people'), topN(tally(rows('person'), r => r[col]), 10), k => D[peopleKind][k],
+    k => { S.person = S.person && S.person.col === col && S.person.i === k ? null : {col, i: k}; limit = 10; render(); },
+    S.person && S.person.col === col ? S.person.i : null);
+
+  cols($('dur'), bucket(movies, r => r[6], [60, 80, 90, 100, 110, 120, 150], ['≤60', '61–80', '81–90', '91–100', '101–110', '111–120', '121–150', '150+']), {short: true});
+  cols($('sea'), bucket(all.filter(r => r[0] === 1), r => r[7], [1, 2, 3, 4, 5, 7], ['1', '2', '3', '4', '5', '6–7', '8+']), {short: true});
+  cols($('lag'), bucket(all, r => r[2] == null ? null : Math.max(0, r[2] - r[3]), [0, 1, 2, 5, 10, 20], ['ปีเดียวกัน', '1', '2', '3–5', '6–10', '11–20', '20+']), {short: true});
+
+  const chips = [];
+  const chip = (text, clear) => chips.push({text, clear});
+  if (S.year !== null) chip('ปี ' + S.year, () => S.year = null);
+  if (S.aud !== null) chip(AUD_TH[S.aud], () => S.aud = null);
+  if (S.rating !== null) chip('เรต ' + D.ratings[S.rating], () => S.rating = null);
+  if (S.country !== null) chip(D.countries[S.country], () => S.country = null);
+  if (S.genre !== null) chip(D.genres[S.genre], () => S.genre = null);
+  if (S.person) chip(D[S.person.col === 10 ? 'directors' : 'actors'][S.person.i], () => S.person = null);
+  const box = $('chips');
+  box.innerHTML = chips.length
+    ? chips.map((c, i) => `<span class="chip">${esc(c.text)}<button data-i="${i}" aria-label="ลบตัวกรอง">✕</button></span>`).join('') + '<button id="reset">ล้างทั้งหมด</button>'
+    : '<span class="hint">คลิกแท่งกราฟเพื่อกรอง</span>';
+  box.onclick = e => {
+    if (e.target.id === 'reset') { for (const k in S) if (k !== 'type' && k !== 'plat') S[k] = null; }
+    else if (e.target.dataset.i) chips[+e.target.dataset.i].clear();
+    else return;
+    limit = 10; render();
+  };
+
+  $('hi').innerHTML = S.plat === null ? D.platforms.map(logo).join('') + 'ทุกแพลตฟอร์ม' : deco(D.platforms[S.plat]);
+  document.querySelectorAll('#plat button').forEach(b => b.classList.toggle('on', (b.dataset.v === '' ? null : +b.dataset.v) === S.plat));
+  document.querySelectorAll('#type button').forEach(b => b.classList.toggle('on', (b.dataset.v === '' ? null : +b.dataset.v) === S.type));
+  table(all);
+}
+
+function table(all) {
+  const needle = q.trim().toLowerCase();
+  const list = (needle ? all.filter(r => r[1].toLowerCase().includes(needle)) : all)
+    .slice().sort((x, y) => (y[2] || 0) - (x[2] || 0) || y[3] - x[3]);
+  $('tcount').textContent = fmt(list.length) + ' เรื่อง';
+  $('tb').innerHTML = list.slice(0, limit).map(r => `<tr>
+    <td class="t"><span class="dot" style="background:var(--${r[0] ? 'tv' : 'movie'})"></span>${esc(r[1])}</td><td>${deco(D.platforms[r[12]])}</td>
+    <td class="num">${r[2] ?? '–'}</td><td class="num">${r[3]}</td><td>${r[4] != null ? D.ratings[r[4]] : '–'}</td>
+    <td class="num">${r[0] ? (r[7] ?? '–') + ' ซีซัน' : (r[6] ?? '–') + ' นาที'}</td>
+    <td>${esc(r[8].map(i => D.countries[i]).join(', ') || '–')}</td>
+    <td>${esc(r[9].map(i => D.genres[i]).join(', '))}</td></tr>`).join('');
+  $('more').style.display = list.length > limit ? '' : 'none';
+}
+
+/* ── insight pages: drawn from precomputed specs (scripts/analysis.py) ── */
+const ink = hex => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 140 ? '#000' : '#fff'; };
+const DRAW = {
+  stackcol: c => `<div class="sc">${c.x.map((x, i) => `<div class="c"><div class="st">${c.series.slice().reverse().map(s =>
+      s.vals[i] ? `<b class="num" data-tip="${esc(x)} · ${esc(s.name)} ${s.vals[i]}%" style="flex:${s.vals[i]} 0 0;background:${s.color};color:${ink(s.color)}">${s.vals[i] >= 8 ? Math.round(s.vals[i]) + '%' : ''}</b>` : '').join('')}</div><div class="x num">${esc(x)}</div></div>`).join('')}</div>`,
+  hstack: c => `<div class="hs">${c.rows.map(r => `<div class="lab" title="${esc(r.label)} (${fmt(r.n)} เรื่อง)">${deco(r.label)}</div><div class="track">${r.vals.map((v, i) =>
+      v ? `<b class="num" data-tip="${esc(r.label)} · ${esc(c.series[i].name)} ${v}%" style="flex:${v} 0 0;background:${c.series[i].color};color:${ink(c.series[i].color)}">${v >= 11 ? Math.round(v) + '%' : ''}</b>` : '').join('')}</div>`).join('')}</div>`,
+  hbar: c => {
+    const max = c.max || Math.max(...c.rows.map(r => r.v));
+    return `<div class="hb static${c.wide ? ' wide' : ''}${c.max ? ' pct' : ''}"${c.valw ? ` style="grid-template-columns:minmax(0,34%) 1fr ${c.valw}px"` : ''}>${c.rows.map(r => `<div class="row" data-tip="${esc(r.label)}: ${esc(r.text)}">
+      <div class="lab" title="${esc(r.label)}">${deco(r.label)}</div><div class="track">${r.a != null
+        ? `<b class="m" style="width:${r.a / max * 100}%"></b><b class="t" style="width:${r.b / max * 100}%"></b>`
+        : `<b class="m" style="width:${r.v / max * 100}%"></b>`}</div><div class="val num">${esc(r.text)}</div></div>`).join('')}</div>`;
+  },
+  // one measure over time; labels only on the ends and the extremes
+  line: c => {
+    const max = Math.max(...c.vals) * 1.18, n = c.vals.length, lo = Math.min(...c.vals), hi = Math.max(...c.vals);
+    const pts = c.vals.map((v, i) => [i / (n - 1) * 100, 100 - v / max * 100]);
+    const show = i => i === 0 || i === n - 1 || c.vals[i] === lo || c.vals[i] === hi;
+    return `<div class="ln"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${c.color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+      ${pts.map((p, i) => `<i class="pt" data-tip="${esc(c.x[i])}: ${c.vals[i]}${c.unit || ''}" style="left:${p[0]}%;top:${p[1]}%;background:${c.color}"></i>${show(i) ? `<span class="lb num" style="left:${p[0]}%;top:${p[1]}%">${Math.round(c.vals[i])}${c.unit || ''}</span>` : ''}`).join('')}</div>
+      <div class="lnx num">${c.x.map(x => `<span>${esc(x)}</span>`).join('')}</div>`;
+  },
+  heat: c => {
+    const max = Math.max(...c.rows.flatMap(r => r.vals));
+    return `<div class="heat" style="grid-template-columns:minmax(70px,130px) repeat(${c.cols.length},1fr)"><div></div>${c.cols.map(h => `<div class="h">${IC.genre[h] ? icon(IC.genre[h]) : IC.flag[h] ? `<span class="fl" style="display:block;margin:0 0 4px">${IC.flag[h]}</span>` : ''}${esc(h)}</div>`).join('')}${c.rows.map(r =>
+      `<div class="r">${deco(r.label)}</div>` + r.vals.map((v, j) => { const a = v / max; return `<div class="cell num" data-tip="${esc(r.label)} · ${esc(c.cols[j])}: ${c.num ? fmt(v) : v + '%'}" style="background:rgba(229,9,20,${(0.05 + 0.95 * a).toFixed(3)});color:${a > 0.25 ? '#fff' : '#9a9a9a'}">${c.num ? fmt(v) : Math.round(v)}</div>`; }).join('')).join('')}</div>`;
+  },
+  // c.hi = indices that carry the story: they keep the accent, the rest recede to grey
+  cols: c => {
+    const max = Math.max(...c.items.map(d => d.v)), dense = c.items.length > 14;
+    return `<div class="cols${dense ? ' dense' : ''}" style="height:250px">${c.items.map((d, i) => { const on = !c.hi || c.hi.includes(i); return `<div class="col" data-tip="${esc(d.x)}: ${esc(d.text)}"><div class="n num">${!dense || on ? esc(d.text) : ''}</div>
+      <div class="stack"><b class="${on ? 'm' : 'd'}" style="height:${Math.max(2, d.v / max * 195)}px"></b></div><div class="x num">${esc(d.x)}</div></div>`; }).join('')}</div>`;
+  },
+  spark: c => {
+    return `<div class="sp">${c.tiles.map(t => {
+      const max = Math.max(...t.vals);
+      const n = t.vals.length, pts = t.vals.map((v, i) => [i / (n - 1) * 100, 40 - v / max * 36]);
+      const line = pts.map(p => p.join(',')).join(' ');
+      return `<div class="tile"><div class="nm">${deco(t.label)}</div><div class="v num">${t.vals[n - 1]}%<small>จาก ${t.vals[0]}%${t.from ? ' ใน ' + t.from : ''}</small></div>
+        <svg viewBox="0 0 100 44" preserveAspectRatio="none"><polygon points="0,44 ${line} 100,44" fill="rgba(229,9,20,.14)"/><polyline points="${line}" fill="none" stroke="#e50914" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg></div>`;
+    }).join('')}</div>`;
+  },
+};
+
+const filled = c => (c.rows || c.items || c.tiles || c.vals || c.x || []).length > (c.type === 'line' ? 1 : 0);
+function card(c) {
+  const head = c.logo ? `<img class="lg" style="width:26px;height:26px;border-radius:7px" src="${IC.logo[c.logo]}" alt="">` : `<span class="ic sm">${icon(c.i)}</span>`;
+  return `<div class="card c${c.span}"><h2>${head}${esc(c.t)}${c.series ? `<span class="legend">${c.series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</span>` : ''}</h2>
+    ${filled(c) ? DRAW[c.type](c) : '<div class="empty">ไม่มีข้อมูลเพียงพอ</div>'}${c.sub ? `<div class="sub">${esc(c.sub)}</div>` : ''}</div>`;
+}
+function page(pg) {
+  const kpis = pg.kpis.map(k => `<div class="card kpi c3">${k.logo ? `<img class="lgbig" src="${IC.logo[k.logo]}" alt="">` : `<span class="ic">${icon(k.i)}</span>`}<div><div class="v num">${k.v}</div><div class="l">${esc(k.l)}</div></div></div>`).join('');
+  return `<div class="grid">${kpis}${pg.cards.map(card).join('')}</div>`;
+}
+// a topic = the cross-platform comparison first, then the detail for the platform picked in the top bar
+function topicPage(id) {
+  const key = S.plat === null ? 'all' : D.platforms[S.plat];
+  const pg = A.scopes[key].find(p => p.id === id);
+  return `<div class="sect">เทียบแพลตฟอร์ม</div><div class="grid">${A.compare[id].map(card).join('')}</div>
+    <div class="sect">รายละเอียด · ${S.plat === null ? 'ทุกแพลตฟอร์มรวมกัน' : deco(key)}</div>
+    ${pg.note ? `<div class="card"><div class="empty">${esc(pg.note)}</div></div>` : page(pg)}`;
+}
+
+const PAGES = [{id: 'overview', name: 'ภาพรวม'}, ...A.pages, ...A.topics];
+function route(keepScroll) {
+  const id = location.hash.slice(1);
+  const pg = A.pages.find(p => p.id === id), topic = A.topics.find(p => p.id === id);
+  const cur = pg || topic ? id : 'overview';
+  document.body.classList.toggle('insight', cur !== 'overview');
+  document.body.classList.toggle('noplat', !!pg);
+  $('nav').innerHTML = PAGES.map(p => `${p.id === A.topics[0].id ? '<div class="navh">เจาะลึกรายหัวข้อ</div>' : ''}<a href="#${p.id}" class="${p.id === cur ? 'on' : ''}">${icon(IC.nav[p.id])}${esc(p.name)}</a>`).join('');
+  $('ptitle').textContent = (pg || topic || PAGES[0]).name;
+  $('p-overview').hidden = cur !== 'overview';
+  $('p-insight').hidden = cur === 'overview';
+  if (pg) $('p-insight').innerHTML = page(pg);
+  if (topic) $('p-insight').innerHTML = topicPage(id);
+  if (!keepScroll) window.scrollTo(0, 0);
+}
+
+$('plat').innerHTML = '<button data-v="">ทุกแพลตฟอร์ม</button>' + D.platforms.map((p, i) => `<button data-v="${i}">${deco(p)}</button>`).join('');
+$('plat').onclick = e => { const b = e.target.closest('button'); if (b) { S.plat = b.dataset.v === '' ? null : +b.dataset.v; limit = 10; render(); route(true); } };
+$('type').onclick = e => { const b = e.target.closest('button'); if (b) { S.type = b.dataset.v === '' ? null : +b.dataset.v; limit = 10; render(); } };
+$('ppl').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  peopleKind = b.dataset.v;
+  document.querySelectorAll('#ppl button').forEach(x => x.classList.toggle('on', x === b));
+  render();
+};
+$('q').oninput = e => { q = e.target.value; limit = 10; table(rows()); };
+$('more').onclick = () => { limit += 20; table(rows()); };
+document.querySelectorAll('[data-ic]').forEach(e => e.innerHTML = icon(e.dataset.ic));
+$('wall').innerHTML = ['film', 'drama', 'ghost', 'tv', 'heart', 'rocket', 'popcorn', 'swords', 'laugh', 'sparkles', 'siren', 'video', 'music', 'clapperboard', 'eye']
+  .map((n, i) => `<i${[1, 7, 13].includes(i) ? ' class="r"' : ''}>${icon(n)}</i>`).join('');
+const tip = $('tip');
+document.addEventListener('mousemove', e => {
+  const t = e.target.closest && e.target.closest('[data-tip]');
+  if (!t) { tip.style.display = 'none'; return; }
+  tip.textContent = t.dataset.tip;
+  tip.style.display = 'block';
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + 'px';
+  tip.style.top = (e.clientY + 16) + 'px';
+});
+window.addEventListener('hashchange', () => route());
+render();
+route();
+</script>
+</body>
+</html>

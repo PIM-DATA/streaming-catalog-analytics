@@ -1,0 +1,4 @@
+# Kaggle data is not redistributed here — see README
+data/
+.DS_Store
+__pycache__/
